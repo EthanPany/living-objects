@@ -19,6 +19,9 @@ env/
 voice_samples/
 *.wav
 
+# Local high-resolution source media; migrate to project media storage when archived.
+media/source/
+
 # OS / editor
 .DS_Store
 Thumbs.db

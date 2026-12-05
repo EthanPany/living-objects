@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
+<style>
+  html, body { margin:0; padding:0; background:#000; overflow:hidden; }
+  a { color:#fff; } a:hover { color:#fff; }
+  textarea, input { font-family:'VT323',monospace; }
+  textarea:focus, input:focus { outline:none; }
+  textarea::placeholder, input::placeholder { color:#4a4a4a; }
+  @keyframes cur { 0%,49%{opacity:1} 50%,100%{opacity:0} }
+</style>
+</helmet>
+<div style="position:fixed; inset:0; background:#000; color:#fff; font-family:'Silkscreen',monospace; display:flex; flex-direction:column;">
+
+  <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 22px; border-bottom:1px solid #222;">
+    <div style="display:flex; align-items:center; gap:16px;">
+      <span style="font-size:12px; letter-spacing:.16em;">ANIMA · IMPRINT</span>
+      <span style="font-family:'VT323',monospace; font-size:18px; color:#666;">{{ feedLabel }}</span>
+    </div>
+    <div style="display:flex; gap:20px;">
+      <sc-for list="{{ steps }}" as="s" hint-placeholder-count="4">
+        <div style="display:flex; align-items:center; gap:7px; font-size:10px; letter-spacing:.1em; color:{{ s.fg }};">
+          <span style="width:6px; height:6px; background:{{ s.dot }};"></span>{{ s.n }} {{ s.name }}
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="flex:1; display:flex; min-height:0;">
+    <div style="flex:1; min-width:0; min-height:0; position:relative; background:#000; display:flex; align-items:center; justify-content:center; padding:26px; box-sizing:border-box;">
+      <div style="position:relative; height:100%; aspect-ratio:4/3; max-width:100%; max-height:100%;">
+        <canvas ref="{{ viewRef }}" style="width:100%; height:100%; display:block; image-rendering:pixelated; background:#000;"></canvas>
+        <div style="position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.32) 3px 4px);"></div>
+        <sc-if value="{{ showBrackets }}" hint-placeholder-val="{{ true }}">
+          <div style="position:absolute; inset:0; pointer-events:none;">
+            <div style="position:absolute; left:0; top:0; width:26px; height:26px; border-left:2px solid #fff; border-top:2px solid #fff;"></div>
+            <div style="position:absolute; right:0; top:0; width:26px; height:26px; border-right:2px solid #fff; border-top:2px solid #fff;"></div>
+            <div style="position:absolute; left:0; bottom:0; width:26px; height:26px; border-left:2px solid #fff; border-bottom:2px solid #fff;"></div>
+            <div style="position:absolute; right:0; bottom:0; width:26px; height:26px; border-right:2px solid #fff; border-bottom:2px solid #fff;"></div>
+            <div style="position:absolute; left:50%; top:50%; width:30px; height:1px; background:#fff; opacity:.5; transform:translate(-50%,-50%);"></div>
+            <div style="position:absolute; left:50%; top:50%; width:1px; height:30px; background:#fff; opacity:.5; transform:translate(-50%,-50%);"></div>
+          </div>
+        </sc-if>
+        <div style="position:absolute; left:14px; bottom:12px; font-family:'VT323',monospace; font-size:17px; color:#fff; letter-spacing:.03em; text-shadow:0 0 6px #000;">{{ viewStatus }}</div>
+        <div style="position:absolute; right:14px; bottom:12px; font-family:'VT323',monospace; font-size:17px; color:#fff; text-shadow:0 0 6px #000;">{{ gridLabel }}</div>
+      </div>
+    </div>
+
+    <div style="width:min(396px, 46vw); flex:none; border-left:1px solid #222; display:flex; flex-direction:column; min-height:0; overflow:auto;">
+
+      <sc-if value="{{ isFrame }}" hint-placeholder-val="{{ true }}">
+        <div style="padding:24px; display:flex; flex-direction:column; gap:26px; overflow:auto;">
+          <div style="font-family:'VT323',monospace; font-size:21px; line-height:1.3; color:#bdbdbd; text-wrap:pretty;">Point the lens at the thing you want to wake up. One still frame becomes its body.</div>
+
+          <div style="display:flex; flex-direction:column; gap:11px;">
+            <div style="font-size:10px; letter-spacing:.12em; color:#666;">DITHER</div>
+            <div style="display:flex; gap:6px;">
+              <sc-for list="{{ dithers }}" as="d" hint-placeholder-count="3">
+                <div onClick="{{ d.pick }}" style="cursor:pointer; flex:1; text-align:center; padding:10px 0; font-size:10px; letter-spacing:.08em; border:1px solid {{ d.bc }}; color:{{ d.fg }}; background-color:#000; background-image:{{ d.bgi }}; background-size:2px 2px;" style-hover="border-color:#fff;">{{ d.name }}</div>
+              </sc-for>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:11px;">
+            <div style="display:flex; justify-content:space-between; font-size:10px; letter-spacing:.12em; color:#666;"><span>PIXEL SIZE</span><span style="color:#fff;">{{ resLabel }}</span></div>
+            <div style="display:flex; gap:4px;">
+              <sc-for list="{{ resSteps }}" as="r" hint-placeholder-count="14">
+                <div onClick="{{ r.pick }}" style="cursor:pointer; flex:1; height:22px; border:1px solid #333; background:{{ r.bg }};"></div>
+              </sc-for>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:11px;">
+            <div style="display:flex; justify-content:space-between; font-size:10px; letter-spacing:.12em; color:#666;"><span>CONTRAST</span><span style="color:#fff;">{{ conLabel }}</span></div>
+            <div style="display:flex; gap:4px;">
+              <sc-for list="{{ conSteps }}" as="r" hint-placeholder-count="10">
+                <div onClick="{{ r.pick }}" style="cursor:pointer; flex:1; height:22px; border:1px solid #333; background:{{ r.bg }};"></div>
+              </sc-for>
+            </div>
+          </div>
+
+          <div onClick="{{ shoot }}" style="cursor:pointer; margin-top:6px; padding:18px 0; text-align:center; font-size:12px; letter-spacing:.18em; color:#000; background:#fff;" style-hover="background:#cfcfcf;">◉ CAPTURE VESSEL</div>
+          <div style="font-family:'VT323',monospace; font-size:17px; color:#555; text-align:center;">or press SPACE</div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isReview }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:24px; display:flex; flex-direction:column; gap:22px;">
+          <div style="font-size:11px; letter-spacing:.14em;">FRAME CAPTURED</div>
+          <div style="font-family:'VT323',monospace; font-size:21px; line-height:1.3; color:#bdbdbd; text-wrap:pretty;">{{ resLabel }} grid · {{ ditherName }} dither · {{ litPct }}% lit pixels. This is what it will remember looking like.</div>
+          <div style="display:flex; gap:8px;">
+            <div onClick="{{ retake }}" style="cursor:pointer; flex:1; text-align:center; padding:15px 0; font-size:11px; letter-spacing:.12em; border:1px solid #444; color:#bdbdbd;" style-hover="border-color:#fff; color:#fff;">RETAKE</div>
+            <div onClick="{{ toPrompt }}" style="cursor:pointer; flex:1; text-align:center; padding:15px 0; font-size:11px; letter-spacing:.12em; background:#fff; color:#000;" style-hover="background:#cfcfcf;">USE THIS →</div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isPrompt }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:24px; display:flex; flex-direction:column; gap:20px; overflow:auto;">
+          <div style="display:flex; flex-direction:column; gap:9px;">
+            <div style="font-size:10px; letter-spacing:.12em; color:#666;">VESSEL NAME</div>
+            <input onInput="{{ onName }}" placeholder="the desk" style="background:#000; border:1px solid #333; color:#fff; font-size:20px; padding:11px 12px; letter-spacing:.03em;" />
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:9px;">
+            <div style="display:flex; justify-content:space-between; font-size:10px; letter-spacing:.12em; color:#666;"><span>SOUL PROMPT</span><span>{{ charCount }}</span></div>
+            <textarea onInput="{{ onPrompt }}" rows="7" defaultValue="you are this object. you have been in this room longer than anyone. you speak in short sentences, you notice small changes, and you are quietly delighted to finally be asked." placeholder="you are this object. you have opinions about the room." style="background:#000; border:1px solid #333; color:#fff; font-size:19px; line-height:1.35; padding:12px; resize:none;"></textarea>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div style="font-size:10px; letter-spacing:.12em; color:#666;">TRAITS · APPENDED TO PROMPT</div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <sc-for list="{{ traits }}" as="tr" hint-placeholder-count="8">
+                <div onClick="{{ tr.toggle }}" style="cursor:pointer; padding:8px 11px; font-size:10px; letter-spacing:.06em; border:1px solid {{ tr.bc }}; color:{{ tr.fg }}; background-color:#000; background-image:{{ tr.bgi }}; background-size:2px 2px;" style-hover="border-color:#fff;">{{ tr.name }}</div>
+              </sc-for>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div style="font-size:10px; letter-spacing:.12em; color:#666;">MEMORY</div>
+            <div style="display:flex; gap:6px;">
+              <sc-for list="{{ memModes }}" as="m" hint-placeholder-count="3">
+                <div onClick="{{ m.pick }}" style="cursor:pointer; flex:1; text-align:center; padding:10px 0; font-size:10px; letter-spacing:.06em; border:1px solid {{ m.bc }}; color:{{ m.fg }}; background-color:#000; background-image:{{ m.bgi }}; background-size:2px 2px;" style-hover="border-color:#fff;">{{ m.name }}</div>
+              </sc-for>
+            </div>
+          </div>
+
+          <div onClick="{{ imprint }}" style="cursor:pointer; padding:17px 0; text-align:center; font-size:12px; letter-spacing:.16em; background:#fff; color:#000;" style-hover="background:#cfcfcf;">▶ IMPRINT SOUL</div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isBecoming }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:24px; display:flex; flex-direction:column; gap:18px;">
+          <div style="font-size:11px; letter-spacing:.14em;">{{ becomeTitle }}</div>
+          <div style="display:flex; flex-direction:column; gap:8px; font-family:'VT323',monospace; font-size:19px; letter-spacing:.03em;">
+            <sc-for list="{{ logLines }}" as="l" hint-placeholder-count="6">
+              <div style="display:flex; gap:10px; color:{{ l.fg }};"><span>{{ l.mark }}</span><span>{{ l.text }}</span></div>
+            </sc-for>
+          </div>
+          <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex; flex-direction:column; gap:14px; border-top:1px solid #222; padding-top:18px;">
+              <div style="font-family:'VT323',monospace; font-size:21px; color:#fff; line-height:1.3; text-wrap:pretty;">"{{ firstWords }}"</div>
+              <div onClick="{{ reset }}" style="cursor:pointer; padding:14px 0; text-align:center; font-size:11px; letter-spacing:.12em; border:1px solid #444; color:#bdbdbd;" style-hover="border-color:#fff; color:#fff;">IMPRINT ANOTHER</div>
+            </div>
+          </sc-if>
+        </div>
+      </sc-if>
+
+    </div>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900}}">
+const BAYER = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+const DITHERS = [{ id:"bayer", name:"BAYER 4×4" }, { id:"atkinson", name:"ATKINSON" }, { id:"hard", name:"THRESHOLD" }];
+const TRAITS = ["dry humour","chilled out","tells dark jokes","hoards memories","mildly dramatic","speaks rarely","asks questions","holds grudges"];
+const MEM = [{ id:"session", name:"SESSION" }, { id:"rolling", name:"ROLLING 30d" }, { id:"forever", name:"FOREVER" }];
+const SEED = "you are this object. you have been in this room longer than anyone. you speak in short sentences, you notice small changes, and you are quietly delighted to finally be asked.";
+const CHECK = "repeating-conic-gradient(rgba(255,255,255,.32) 0% 25%, transparent 0% 50%)";
+const LOGS = [
+  "reading frame · 1-bit, 4:3",
+  "extracting silhouette mask",
+  "binding soul prompt",
+  "allocating memory store",
+  "warming voice · 22khz mono",
+  "opening eyes"
+];
+
+class Component extends DCLogic {
+  state = { step: "frame", dither: "bayer", res: 8, contrast: 6, traits: ["dry humour", "tells dark jokes"], mem: "rolling", logN: 0, done: false, name: "" };
+
+  componentDidMount() {
+    this.viewRef = React.createRef();
+    this.t0 = performance.now();
+    this.prompt = SEED;
+    this.forceUpdate();
+    this.timer = setInterval(() => this.draw(), 40);
+    this.key = e => { if (e.code === "Space" && this.state.step === "frame") { e.preventDefault(); this.shoot(); } };
+    window.addEventListener("keydown", this.key);
+    this.startCamera();
+  }
+  componentWillUnmount() {
+    clearInterval(this.timer); window.removeEventListener("keydown", this.key);
+    if (this.stream) this.stream.getTracks().forEach(t => t.stop());
+    if (this.logTimer) clearInterval(this.logTimer);
+  }
+
+  async startCamera() {
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+      this.stream = s;
+      const v = document.createElement("video");
+      v.srcObject = s; v.muted = true; v.playsInline = true; await v.play();
+      this.video = v; this.live = true; this.forceUpdate();
+    } catch (e) { this.live = false; this.forceUpdate(); }
+  }
+
+  gridW() { return Math.round(560 / this.state.res) * 2; }
+
+  sample(W, H) {
+    const t = (performance.now() - this.t0) / 1000;
+    if (!this.src || this.src.width !== W) {
+      this.src = document.createElement("canvas"); this.src.width = W; this.src.height = H;
+      this.sctx = this.src.getContext("2d", { willReadFrequently: true });
+    }
+    const g = this.sctx;
+    if (this.video) { g.drawImage(this.video, 0, 0, W, H); }
+    else {
+      g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
+      const grd = g.createLinearGradient(0, 0, 0, H);
+      grd.addColorStop(0, "#3a3a3a"); grd.addColorStop(1, "#0d0d0d");
+      g.fillStyle = grd; g.fillRect(0, 0, W, H);
+      g.fillStyle = "#141414"; g.fillRect(0, H * 0.62, W, H * 0.38);
+      g.fillStyle = "#5a5a5a"; g.fillRect(W * 0.08, H * 0.58, W * 0.84, H * 0.06);
+      g.fillStyle = "#2c2c2c"; g.fillRect(W * 0.13, H * 0.64, W * 0.05, H * 0.3);
+      g.fillStyle = "#2c2c2c"; g.fillRect(W * 0.82, H * 0.64, W * 0.05, H * 0.3);
+      g.fillStyle = "#8a8a8a"; g.fillRect(W * 0.2 + Math.sin(t * 0.6) * W * 0.03, H * 0.3, W * 0.14, H * 0.28);
+      g.fillStyle = "#6e6e6e"; g.beginPath(); g.arc(W * 0.66, H * 0.44, H * 0.13, 0, 7); g.fill();
+      g.fillStyle = "#9a9a9a"; g.fillRect(W * 0.44, H * 0.46 + Math.sin(t * 1.4) * 3, W * 0.1, H * 0.12);
+    }
+    return g.getImageData(0, 0, W, H);
+  }
+
+  process(imgData, W, H) {
+    const d = imgData.data;
+    const k = 0.6 + this.state.contrast * 0.18;
+    const lum = new Float32Array(W * H);
+    for (let i = 0; i < W * H; i++) {
+      let v = (d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) / 255;
+      v = Math.min(1, Math.max(0, (v - 0.5) * k + 0.5));
+      lum[i] = v;
+    }
+    const mode = this.state.dither;
+    const out = new Uint8ClampedArray(W * H);
+    if (mode === "atkinson") {
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x, old = lum[i], nv = old > 0.5 ? 1 : 0;
+        out[i] = nv * 255;
+        const err = (old - nv) / 8;
+        const put = (dx, dy) => { const nx = x + dx, ny = y + dy; if (nx >= 0 && nx < W && ny < H) lum[ny * W + nx] += err; };
+        put(1, 0); put(2, 0); put(-1, 1); put(0, 1); put(1, 1); put(0, 2);
+      }
+    } else if (mode === "hard") {
+      for (let i = 0; i < W * H; i++) out[i] = lum[i] > 0.5 ? 255 : 0;
+    } else {
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        const thr = (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+        out[i] = lum[i] > thr ? 255 : 0;
+      }
+    }
+    return out;
+  }
+
+  draw() {
+    const c = this.viewRef && this.viewRef.current;
+    if (!c) return;
+    const step = this.state.step;
+    const W = this.gridW(), H = Math.round(W * 0.75);
+    if (c.width !== W) { c.width = W; c.height = H; this.ctx = c.getContext("2d"); }
+    if (!this.img || this.img.width !== W) this.img = this.ctx.createImageData(W, H);
+
+    let bits;
+    if (step === "frame") { bits = this.process(this.sample(W, H), W, H); this.shotW = W; this.shotH = H; this.shot = bits; }
+    else if (this.shot && this.shotW === W) bits = this.shot;
+    else if (this.shot) { bits = this.shot; return this.blit(this.shot, this.shotW, this.shotH, c); }
+    else bits = this.process(this.sample(W, H), W, H);
+
+    const t = (performance.now() - this.t0) / 1000;
+    const overlay = step === "becoming" ? Math.min(1, (performance.now() - (this.becomeStart || performance.now())) / 2600) : 0;
+    this.blit(bits, W, H, c, overlay, t);
+  }
+
+  blit(bits, W, H, c, overlay, t) {
+    if (c.width !== W) { c.width = W; c.height = H; this.ctx = c.getContext("2d"); this.img = this.ctx.createImageData(W, H); }
+    if (!this.img || this.img.width !== W) this.img = this.ctx.createImageData(W, H);
+    const d = this.img.data;
+    const cx = W / 2, cy = H / 2, S = W / 200;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      let v = bits[i] ? 1 : 0;
+      if (overlay) {
+        const dx = (x - cx) / (W * 0.5), dy = (y - cy) / (H * 0.5);
+        const r = Math.sqrt(dx * dx + dy * dy);
+        const thr = (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+        if (overlay * 2.1 - r > thr) v = 0;
+      }
+      const o = i * 4;
+      d[o] = d[o + 1] = d[o + 2] = v * 255; d[o + 3] = 255;
+    }
+    this.img2 = null;
+    this.ctx.putImageData(this.img, 0, 0);
+
+    if (overlay > 0.3) this.drawFace(this.ctx, W, H, Math.min(1, (overlay - 0.3) / 0.7), t);
+  }
+
+  drawFace(ctx, W, H, a, t) {
+    const S = (H / 150) * (0.5 + 0.5 * a), cx = W / 2, cy = H / 2;
+    ctx.fillStyle = "#fff";
+    const R = (x, y, w, h) => ctx.fillRect(Math.round(cx + x * S), Math.round(cy + y * S), Math.max(1, Math.round(w * S)), Math.max(1, Math.round(h * S)));
+    const blink = ((t * 0.6) % 4) < 0.12;
+    for (const sgn of [-1, 1]) {
+      const ex = sgn * 30;
+      if (blink) { R(ex - 11, -18, 22, 3); continue; }
+      R(ex - 11, -30, 22, 25); ctx.fillStyle = "#000"; R(ex - 8, -27, 16, 19); ctx.fillStyle = "#fff";
+      R(ex - 4, -22 + (a < 0.6 ? 0 : Math.round(Math.sin(t * 1.4) * 2)), 8, 9);
+    }
+    R(-3, 2, 6, 22); R(-14, 18, 17, 6);
+    const open = a > 0.85 ? 3 + Math.abs(Math.sin(t * 4)) * 6 : 3;
+    R(-18, 42, 36, open);
+    R(-24, 36, 5, 5); R(19, 36, 5, 5);
+  }
+
+  shoot() { this.setState({ step: "review" }); }
+  runLogs() {
+    this.becomeT0 = (performance.now() - this.t0) / 1000;
+    let n = 0;
+    this.logTimer = setInterval(() => {
+      n++;
+      this.setState({ logN: n });
+      if (n >= LOGS.length) { clearInterval(this.logTimer); this.setState({ done: true }); }
+    }, 620);
+  }
+
+  renderVals() {
+    const st = this.state, step = st.step;
+    const steps = [["01", "FRAME", "frame"], ["02", "REVIEW", "review"], ["03", "SOUL", "prompt"], ["04", "AWAKE", "becoming"]];
+    const order = ["frame", "review", "prompt", "becoming"];
+    const active = order.indexOf(step);
+    const lit = this.shot ? Math.round(100 * this.shot.reduce((a, b) => a + (b ? 1 : 0), 0) / this.shot.length) : 0;
+    const dName = (DITHERS.find(d => d.id === st.dither) || DITHERS[0]).name;
+    const nm = st.name || "the desk";
+
+    return {
+      viewRef: this.viewRef,
+      feedLabel: this.live ? "live feed · 1-bit" : "no camera · synthetic feed · 1-bit",
+      steps: steps.map(([n, name, id], i) => ({
+        n, name,
+        fg: i === active ? "#fff" : i < active ? "#777" : "#3a3a3a",
+        dot: i === active ? "#fff" : i < active ? "#555" : "#242424"
+      })),
+      isFrame: step === "frame", isReview: step === "review", isPrompt: step === "prompt", isBecoming: step === "becoming",
+      showBrackets: step === "frame" || step === "review",
+      viewStatus: step === "frame" ? "FRAMING · " + this.gridW() + "×" + Math.round(this.gridW() * 0.75)
+        : step === "review" ? "STILL · HELD"
+        : step === "prompt" ? "VESSEL · " + nm.toUpperCase()
+        : st.done ? "ALIVE" : "IMPRINTING…",
+      gridLabel: dName,
+      ditherName: dName,
+      litPct: lit,
+      resLabel: this.gridW() + "px",
+      conLabel: "×" + (0.6 + st.contrast * 0.18).toFixed(1),
+      dithers: DITHERS.map(d => ({
+        name: d.name, pick: () => this.setState({ dither: d.id }),
+        bc: d.id === st.dither ? "#fff" : "#333",
+        fg: d.id === st.dither ? "#fff" : "#777",
+        bgi: d.id === st.dither ? CHECK : "none"
+      })),
+      resSteps: Array.from({ length: 14 }, (_, i) => ({
+        bg: i <= 14 - st.res ? "#fff" : "#000",
+        pick: () => this.setState({ res: 14 - i })
+      })),
+      conSteps: Array.from({ length: 10 }, (_, i) => ({
+        bg: i < st.contrast ? "#fff" : "#000",
+        pick: () => this.setState({ contrast: i + 1 })
+      })),
+      shoot: () => this.shoot(),
+      retake: () => this.setState({ step: "frame" }),
+      toPrompt: () => this.setState({ step: "prompt" }),
+      promptSeed: SEED,
+      charCount: (this.prompt || "").length + " chars",
+      onName: e => { this.setState({ name: e.target.value }); },
+      onPrompt: e => { this.prompt = e.target.value; this.forceUpdate(); },
+      traits: TRAITS.map(tr => {
+        const on = st.traits.indexOf(tr) >= 0;
+        return {
+          name: tr.toUpperCase(), bc: on ? "#fff" : "#333", fg: on ? "#fff" : "#777", bgi: on ? CHECK : "none",
+          toggle: () => this.setState({ traits: on ? st.traits.filter(x => x !== tr) : st.traits.concat([tr]) })
+        };
+      }),
+      memModes: MEM.map(m => ({
+        name: m.name, bc: m.id === st.mem ? "#fff" : "#333", fg: m.id === st.mem ? "#fff" : "#777",
+        bgi: m.id === st.mem ? CHECK : "none", pick: () => this.setState({ mem: m.id })
+      })),
+      imprint: () => { this.becomeStart = performance.now(); this.setState({ step: "becoming", logN: 0, done: false }); this.runLogs(); },
+      becomeTitle: st.done ? nm.toUpperCase() + " IS AWAKE" : "BECOMING " + nm.toUpperCase(),
+      logLines: LOGS.map((text, i) => ({
+        text, mark: i < st.logN ? "[✓]" : i === st.logN ? "[·]" : "[ ]",
+        fg: i < st.logN ? "#fff" : i === st.logN ? "#bdbdbd" : "#3a3a3a"
+      })),
+      done: st.done,
+      firstWords: "oh. so that's what the room looks like from out there.",
+      reset: () => { this.shot = null; this.setState({ step: "frame", done: false, logN: 0 }); }
+    };
+  }
+}
+
+</script>
+</body>
+</html>

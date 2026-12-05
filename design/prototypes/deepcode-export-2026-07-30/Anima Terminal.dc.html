@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
+<style>
+  html, body { margin:0; padding:0; background:#000; overflow:hidden; }
+  a { color:#cfe8ff; } a:hover { color:#fff; }
+  @keyframes blinkcur { 0%,49% { opacity:1 } 50%,100% { opacity:0 } }
+  @keyframes flick { 0%,100% { opacity:.055 } 50% { opacity:.085 } }
+</style>
+</helmet>
+<div style="position:fixed; inset:0; background:#000; font-family:'Silkscreen',monospace; color:#e8f2ff; user-select:none;">
+  <canvas ref="{{ canvasRef }}" style="position:absolute; inset:0; width:100%; height:100%; display:block; image-rendering:pixelated;"></canvas>
+
+  <div style="position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px, rgba(0,0,0,.38) 3px, rgba(0,0,0,.38) 4px);"></div>
+  <div style="position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse 78% 68% at 50% 50%, rgba(0,0,0,0) 40%, rgba(0,0,0,.55) 78%, rgba(0,0,0,.92) 100%);"></div>
+  <div style="position:absolute; inset:0; pointer-events:none; background:#9fd8ff; mix-blend-mode:overlay; animation:flick 3.4s steps(2,end) infinite; opacity:.06;"></div>
+
+  <div style="position:absolute; top:26px; left:30px; width:340px; display:flex; flex-direction:column; gap:7px; font-size:11px; letter-spacing:.09em; line-height:1; white-space:nowrap;">
+    <div style="display:flex; align-items:center; gap:9px;">
+      <div style="width:7px; height:7px; background:{{ accent }}; box-shadow:0 0 12px {{ accent }};"></div>
+      <span style="color:{{ accent }};">ANIMA / {{ personaLabel }}</span>
+    </div>
+    <div style="color:#5d7488; font-family:'VT323',monospace; font-size:17px; letter-spacing:.04em;">vessel: {{ vesselLine }}</div>
+    <div style="color:#5d7488; font-family:'VT323',monospace; font-size:17px; letter-spacing:.04em;">uptime: {{ uptime }} · mem {{ memCount }} frag</div>
+  </div>
+
+  <div style="position:absolute; top:26px; right:30px; display:flex; flex-direction:column; align-items:flex-end; gap:7px; white-space:nowrap;">
+    <div style="font-size:11px; letter-spacing:.12em; color:{{ accent }};">{{ stateLabel }}</div>
+    <div style="font-family:'VT323',monospace; font-size:17px; color:#5d7488; letter-spacing:.04em;">{{ stateHint }}</div>
+    <div style="font-family:'VT323',monospace; font-size:17px; color:{{ dim }}; letter-spacing:.04em; white-space:nowrap; flex:none;">mood: {{ moodName }}</div>
+    <div style="display:flex; gap:3px; margin-top:4px;">
+      <sc-for list="{{ meter }}" as="bar" hint-placeholder-count="16">
+        <div style="width:4px; height:13px; background:{{ bar.bg }};"></div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="position:absolute; left:30px; bottom:28px; max-width:330px; font-family:'VT323',monospace; font-size:19px; line-height:1.35; color:#8aa3b8; letter-spacing:.02em; text-wrap:pretty;">
+    <span style="color:{{ accent }};">{{ transcript }}</span><span style="animation:blinkcur 1s steps(1,end) infinite;">_</span>
+  </div>
+
+  <div style="position:absolute; right:30px; bottom:28px; display:flex; flex-direction:column; align-items:flex-end; gap:14px;">
+    <div style="display:flex; gap:6px;">
+      <sc-for list="{{ personas }}" as="p" hint-placeholder-count="4">
+        <div onClick="{{ p.pick }}" style="cursor:pointer; padding:7px 11px; font-size:10px; letter-spacing:.1em; border:1px solid {{ p.bc }}; color:{{ p.fg }}; background:{{ p.bg }};" style-hover="border-color:#e8f2ff; color:#e8f2ff;">{{ p.name }}</div>
+      </sc-for>
+    </div>
+    <div style="display:flex; gap:6px;">
+      <sc-for list="{{ modes }}" as="m" hint-placeholder-count="5">
+        <div onClick="{{ m.pick }}" style="cursor:pointer; padding:9px 13px; font-size:10px; letter-spacing:.1em; border:1px solid {{ m.bc }}; color:{{ m.fg }}; background:{{ m.bg }};" style-hover="border-color:#e8f2ff; color:#e8f2ff;">{{ m.name }}</div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:800},&quot;resolution&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:200,&quot;min&quot;:110,&quot;max&quot;:320,&quot;step&quot;:10,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Render&quot;,&quot;unit&quot;:&quot;px grid&quot;},&quot;moodColor&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Render&quot;}}">
+const MODES = [
+  { id: "idle",      label: "DORMANT",   hint: "watching the room" },
+  { id: "listening", label: "LISTENING", hint: "audio field open" },
+  { id: "thinking",  label: "THINKING",  hint: "recalling fragments" },
+  { id: "speaking",  label: "SPEAKING",  hint: "voice out · 22khz" },
+  { id: "startled",  label: "STARTLED",  hint: "motion spike detected" }
+];
+const MOOD = {
+  idle:      [148, 176, 204],
+  listening: [148, 234, 224],
+  thinking:  [190, 168, 255],
+  speaking:  [255, 224, 166],
+  startled:  [255, 136, 118]
+};
+const rgb = (c, a) => "rgba(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + "," + a + ")";
+const PERSONAS = {
+  desk:   { label: "THE DESK",   vessel: "oak desk, 3rd floor", line: "you left a mug ring on me again. i've decided it's a tattoo.", eyes: "square" },
+  fridge: { label: "THE FRIDGE", vessel: "kitchen, north wall",  line: "opened eleven times today. nothing changed inside. classic.", eyes: "round" },
+  lamp:   { label: "THE LAMP",   vessel: "corner, warm bulb",    line: "i am the only sun this room gets. no pressure.", eyes: "slit" },
+  mirror: { label: "THE MIRROR", vessel: "hallway, cracked",     line: "you look tired. i mean that in the most loving possible way.", eyes: "wide" }
+};
+
+class Component extends DCLogic {
+  state = { mode: "speaking", persona: "desk", t: 0 };
+
+  componentDidMount() {
+    this.canvasRef = React.createRef();
+    this.forceUpdate();
+    this.t0 = performance.now();
+    this.setup();
+    this.loop = this.loop.bind(this);
+    this.raf = requestAnimationFrame(this.loop);
+    this.tick = setInterval(() => this.setState({ t: this.state.t + 1 }), 500);
+  }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); clearInterval(this.tick); }
+
+  setup(W, H) {
+    this.W = W || 200; this.H = H || 116;
+    this.buf = new Float32Array(this.W * this.H);
+    this.env = 0; this.envT = 0;
+    this.blobs = [
+      { x: 40, y: 100, vx: 0.22, vy: -0.05, r: 13 },
+      { x: 210, y: 60, vx: -0.16, vy: 0.08, r: 9 },
+      { x: 130, y: 132, vx: 0.09, vy: 0.03, r: 6 }
+    ];
+    this.blink = 0; this.nextBlink = 90;
+  }
+
+  noise(i, t) { return 0.5 + 0.5 * Math.sin(i * 1.7 + t * 2.1) * Math.sin(i * 0.43 - t * 1.3) + 0.2 * Math.sin(i * 5.1 + t * 4.7); }
+
+  audioEnv(mode, t) {
+    if (mode === "speaking") return 0.55 + 0.45 * Math.abs(Math.sin(t * 5.5) * Math.sin(t * 1.7) + 0.3 * Math.sin(t * 11));
+    if (mode === "listening") return 0.28 + 0.24 * Math.abs(Math.sin(t * 2.2) + 0.5 * Math.sin(t * 3.9));
+    if (mode === "startled") return 0.75 + 0.25 * Math.sin(t * 14);
+    if (mode === "thinking") return 0.10 + 0.05 * Math.sin(t * 1.1);
+    return 0.05 + 0.04 * Math.sin(t * 0.7);
+  }
+
+  px(x, y, v) {
+    x = x | 0; y = y | 0;
+    if (x < 0 || y < 0 || x >= this.W || y >= this.H) return;
+    const i = y * this.W + x;
+    if (v > this.buf[i]) this.buf[i] = v;
+  }
+
+  drawMotion(dt, energy) {
+    for (const b of this.blobs) {
+      b.x += b.vx * dt * 60 * energy; b.y += b.vy * dt * 60 * energy;
+      if (b.x < 8 || b.x > this.W - 8) b.vx *= -1;
+      if (b.y < 8 || b.y > this.H - 8) b.vy *= -1;
+      const steps = Math.round(b.r * 3.6);
+      for (let s = 0; s < steps; s++) {
+        const a = (s / steps) * Math.PI * 2;
+        const rr = b.r * (0.82 + 0.28 * Math.sin(a * 3 + this.time * 2));
+        if (Math.random() > 0.55) continue;
+        this.px(b.x + Math.cos(a) * rr, b.y + Math.sin(a) * rr * 0.9, 0.95);
+      }
+    }
+  }
+
+  drawAudioEdges(env) {
+    const t = this.time, W = this.W, H = this.H;
+    const depth = 15 * env;
+    for (let x = 0; x < W; x++) {
+      const n = Math.max(0, this.noise(x * 0.11, t));
+      const d = depth * (0.3 + 0.7 * n);
+      for (let k = 0; k < d; k++) {
+        const f = 1 - k / Math.max(d, 1);
+        const v = (0.2 + f * 0.55) * (((x + k) & 1) ? 1 : 0.55);
+        this.px(x, k, v); this.px(x, H - 1 - k, v);
+      }
+    }
+    for (let y = 0; y < H; y++) {
+      const n = Math.max(0, this.noise(y * 0.15 + 40, t));
+      const d = depth * 0.72 * (0.3 + 0.7 * n);
+      for (let k = 0; k < d; k++) {
+        const f = 1 - k / Math.max(d, 1);
+        const v = (0.2 + f * 0.55) * (((y + k) & 1) ? 1 : 0.55);
+        this.px(k, y, v); this.px(W - 1 - k, y, v);
+      }
+    }
+  }
+
+  drawGlow(strength) {
+    const cx = this.W / 2, cy = this.H / 2;
+    if (strength <= 0.01) return;
+    for (let y = 0; y < this.H; y++) {
+      for (let x = 0; x < this.W; x++) {
+        const dx = (x - cx) / 58, dy = (y - cy) / 44;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        if (d > 1) continue;
+        const v = (1 - d) * (1 - d) * strength * 0.5;
+        const i = y * this.W + x;
+        if (v > this.buf[i]) this.buf[i] = v;
+      }
+    }
+  }
+
+  rect(x0, y0, w, h, v) { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) this.px(x, y, v); }
+
+  drawFace(mode, persona, env) {
+    const cx = this.W / 2, cy = this.H / 2, t = this.time;
+    const bob = mode === "idle" ? Math.sin(t * 0.9) * 1.5 : mode === "thinking" ? Math.sin(t * 1.6) * 1 : 0;
+    const eyeY = cy - 12 + bob;
+    const spread = mode === "startled" ? 22 : 19;
+    const style = PERSONAS[persona].eyes;
+
+    this.blink--;
+    if (this.blink < -6) { if (--this.nextBlink <= 0) { this.blink = 5; this.nextBlink = 80 + Math.random() * 160; } }
+    const blinking = this.blink > 0 && mode !== "startled";
+
+    for (const sgn of [-1, 1]) {
+      const ex = cx + sgn * spread;
+      if (blinking) { this.rect(ex - 5, eyeY + 2, 10, 2, 1); continue; }
+      if (mode === "thinking") {
+        const look = Math.sin(t * 1.4) * 2.5;
+        this.rect(ex - 5, eyeY - 6, 10, 12, 0.32);
+        this.rect(ex - 4 + look, eyeY - 6, 8, 6, 1);
+        this.rect(ex - 6, eyeY - 10, 12, 2, 0.85);
+      } else if (mode === "startled") {
+        this.rect(ex - 7, eyeY - 8, 14, 15, 1);
+        this.rect(ex - 4, eyeY - 5, 8, 9, 0);
+        this.rect(ex - 2, eyeY - 2, 4, 4, 1);
+      } else if (style === "slit") {
+        this.rect(ex - 7, eyeY - 2, 14, 4, 1);
+      } else if (style === "round") {
+        this.rect(ex - 5, eyeY - 6, 10, 12, 1); this.rect(ex - 7, eyeY - 4, 14, 8, 1);
+      } else if (style === "wide") {
+        this.rect(ex - 9, eyeY - 4, 18, 8, 1);
+      } else {
+        this.rect(ex - 5, eyeY - 6, 10, 12, 1);
+      }
+    }
+
+    const my = cy + 16 + bob;
+    if (mode === "speaking") {
+      const open = Math.round(2 + env * 9);
+      const w = 26 + Math.round(env * 8);
+      this.rect(cx - w / 2, my - open / 2, w, open, 1);
+      this.rect(cx - w / 2 - 2, my - 1, 2, 2, 1); this.rect(cx + w / 2, my - 1, 2, 2, 1);
+    } else if (mode === "listening") {
+      for (let i = -13; i <= 13; i++) this.px(cx + i, my + Math.round(Math.sin(i * 0.24) * 2.2), 1);
+      for (let i = -13; i <= 13; i++) this.px(cx + i, my + 1 + Math.round(Math.sin(i * 0.24) * 2.2), 1);
+    } else if (mode === "thinking") {
+      for (let i = 0; i < 3; i++) {
+        const on = (Math.floor(t * 2.2) % 3) === i;
+        this.rect(cx - 12 + i * 11, my - 1, 3, 3, on ? 1 : 0.35);
+      }
+    } else if (mode === "startled") {
+      this.rect(cx - 6, my - 6, 12, 12, 1); this.rect(cx - 3, my - 3, 6, 6, 0);
+    } else {
+      this.rect(cx - 11, my, 22, 2, 0.9);
+    }
+  }
+
+  loop(now) {
+    this.raf = requestAnimationFrame(this.loop);
+    const c = this.canvasRef && this.canvasRef.current;
+    if (!c) return;
+    const dt = Math.min(0.05, (now - (this.last || now)) / 1000); this.last = now;
+    this.time = (now - this.t0) / 1000;
+    const mode = this.state.mode, persona = this.state.persona;
+
+    const wantW = Math.round(this.props.resolution ?? 200);
+    const wantH = Math.max(60, Math.round(wantW * (c.clientHeight / Math.max(1, c.clientWidth))));
+    if (this.W !== wantW || this.H !== wantH) {
+      this.setup(wantW, wantH);
+      c.width = wantW; c.height = wantH;
+      this.ctx = c.getContext("2d");
+      this.img = this.ctx.createImageData(wantW, wantH);
+    }
+
+    const target = MOOD[mode];
+    if (!this.tint) this.tint = target.slice();
+    const mixK = (this.props.moodColor ?? true) ? 1 : 0;
+    for (let k = 0; k < 3; k++) {
+      const to = mixK ? target[k] : [214, 232, 255][k];
+      this.tint[k] += (to - this.tint[k]) * Math.min(1, dt * 2.6);
+    }
+
+    const decay = mode === "startled" ? 0.90 : 0.935;
+    for (let i = 0; i < this.buf.length; i++) this.buf[i] *= decay;
+
+    const env = this.audioEnv(mode, this.time);
+    this.env = env;
+    this.drawMotion(dt, mode === "startled" ? 3.2 : mode === "idle" ? 0.35 : 1);
+    this.drawAudioEdges(env);
+    this.drawGlow(mode === "speaking" ? 0.42 + env * 0.35 : mode === "thinking" ? 0.16 + 0.08 * Math.sin(this.time * 2) : mode === "startled" ? 0.5 : 0.07);
+    this.drawFace(mode, persona, env);
+
+    const B = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+    const d = this.img.data;
+    for (let y = 0; y < this.H; y++) {
+      for (let x = 0; x < this.W; x++) {
+        const i = y * this.W + x;
+        let v = this.buf[i];
+        if (v > 1) v = 1;
+        const thr = (B[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+        const lum = Math.min(3, Math.floor(v * 3 + thr)) / 3;
+        const o = i * 4;
+        d[o] = this.tint[0] * lum; d[o + 1] = this.tint[1] * lum; d[o + 2] = this.tint[2] * lum; d[o + 3] = 255;
+      }
+    }
+    this.ctx.putImageData(this.img, 0, 0);
+  }
+
+  fmtTime() {
+    const s = Math.floor((this.time || 0) + 4271);
+    return String(Math.floor(s / 3600)).padStart(2, "0") + ":" + String(Math.floor(s / 60) % 60).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  }
+
+  renderVals() {
+    const mode = this.state.mode, persona = this.state.persona;
+    const m = MODES.find(x => x.id === mode), p = PERSONAS[persona];
+    const lvl = this.env || 0;
+    const c = this.tint || MOOD[mode];
+    const accent = rgb(c, 1), dim = rgb(c, 0.5), faint = rgb(c, 0.16);
+    return {
+      accent, dim, faint,
+      moodName: { idle: "low reverence", listening: "attentive", thinking: "recursive", speaking: "amused", startled: "spooked" }[mode],
+      activeBg: accent, activeFg: "#05070a",
+      canvasRef: this.canvasRef,
+      personaLabel: p.label,
+      vesselLine: p.vessel,
+      uptime: this.fmtTime(),
+      memCount: 148,
+      stateLabel: m.label,
+      stateHint: m.hint,
+      transcript: mode === "thinking" ? "…" : mode === "listening" ? "> " : p.line,
+      meter: Array.from({ length: 16 }, (_, i) => ({ bg: i / 16 < lvl ? accent : "rgba(120,140,160,.16)" })),
+      modes: MODES.map(x => ({
+        name: x.label, pick: () => this.setState({ mode: x.id }),
+        bg: x.id === mode ? accent : "transparent",
+        fg: x.id === mode ? "#05070a" : dim,
+        bc: x.id === mode ? accent : faint
+      })),
+      personas: Object.keys(PERSONAS).map(k => ({
+        name: PERSONAS[k].label.replace("THE ", ""), pick: () => this.setState({ persona: k }),
+        bg: "transparent",
+        fg: k === persona ? accent : "rgba(120,140,160,.45)",
+        bc: k === persona ? dim : faint
+      }))
+    };
+  }
+}
+
+</script>
+</body>
+</html>

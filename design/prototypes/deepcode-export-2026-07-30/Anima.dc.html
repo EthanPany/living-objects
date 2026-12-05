@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
+<style>
+  html, body { margin:0; padding:0; background:#000; overflow:hidden; }
+  a { color:#fff; } a:hover { color:#fff; }
+  @keyframes flick { 0%,100%{opacity:.05} 50%{opacity:.11} }
+  @keyframes cur { 0%,49%{opacity:1} 50%,100%{opacity:0} }
+  @keyframes rec { 0%,100%{opacity:1} 50%{opacity:.15} }
+  @keyframes pop { 0%{transform:translate(-50%,-50%) scale(.72)} 60%{transform:translate(-50%,-50%) scale(1.06)} 100%{transform:translate(-50%,-50%) scale(1)} }
+  @keyframes shake { 0%,100%{transform:translate(-50%,-50%)} 25%{transform:translate(calc(-50% - 4px),calc(-50% + 3px))} 75%{transform:translate(calc(-50% + 4px),calc(-50% - 3px))} }
+</style>
+</helmet>
+<div style="position:fixed; inset:0; background:#000; font-family:'Silkscreen',monospace; color:#fff; user-select:none;">
+  <canvas ref="{{ canvasRef }}" style="position:absolute; inset:0; width:100%; height:100%; display:block; image-rendering:pixelated;"></canvas>
+
+  <div style="position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 3px, rgba(0,0,0,.5) 3px 6px);"></div>
+  <div style="position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse 74% 64% at 50% 50%, rgba(0,0,0,0) 38%, rgba(0,0,0,.58) 76%, rgba(0,0,0,.96) 100%);"></div>
+  <div style="position:absolute; inset:0; pointer-events:none; background:{{ tintCss }}; mix-blend-mode:overlay; animation:flick 3.2s steps(2,end) infinite;"></div>
+
+  <sc-if value="{{ isFrame }}" hint-placeholder-val="{{ true }}">
+    <div style="position:absolute; inset:0; pointer-events:none;">
+      <div style="position:absolute; left:46px; top:46px; width:34px; height:34px; border-left:3px solid #fff; border-top:3px solid #fff;"></div>
+      <div style="position:absolute; right:46px; top:46px; width:34px; height:34px; border-right:3px solid #fff; border-top:3px solid #fff;"></div>
+      <div style="position:absolute; left:46px; bottom:46px; width:34px; height:34px; border-left:3px solid #fff; border-bottom:3px solid #fff;"></div>
+      <div style="position:absolute; right:46px; bottom:46px; width:34px; height:34px; border-right:3px solid #fff; border-bottom:3px solid #fff;"></div>
+    </div>
+    <div style="position:absolute; left:50%; bottom:54px; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:18px;">
+      <div style="font-family:'VT323',monospace; font-size:23px; color:#9a9a9a; letter-spacing:.04em;">point at the thing you want to wake up</div>
+      <div onClick="{{ shoot }}" style="cursor:pointer; padding:20px 46px; font-size:13px; letter-spacing:.2em; background:#fff; color:#000;" style-hover="background:#c9c9c9;">◉ CAPTURE</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isRecord }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute; left:50%; top:11%; transform:translateX(-50%); text-align:center; display:flex; flex-direction:column; gap:16px;">
+      <div style="font-size:15px; letter-spacing:.24em;">TELL IT WHAT IT IS</div>
+      <div style="font-family:'VT323',monospace; font-size:25px; color:#8f8f8f; letter-spacing:.04em;">speak out loud. it only listens once.</div>
+    </div>
+    <div style="position:absolute; left:50%; bottom:56px; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:22px;">
+      <div style="font-family:'VT323',monospace; font-size:30px; letter-spacing:.08em; color:{{ recColor }}; min-height:34px;">{{ recTime }}</div>
+      <div style="display:flex; gap:10px;">
+        <div onMouseDown="{{ recStart }}" onMouseUp="{{ recStop }}" onTouchStart="{{ recStart }}" onTouchEnd="{{ recStop }}" style="cursor:pointer; padding:22px 50px; font-size:13px; letter-spacing:.2em; background:{{ recBg }}; color:{{ recFg }}; border:3px solid #fff;">{{ recLabel }}</div>
+        <sc-if value="{{ hasTake }}" hint-placeholder-val="{{ false }}">
+          <div onClick="{{ imprint }}" style="cursor:pointer; padding:22px 40px; font-size:13px; letter-spacing:.2em; background:#fff; color:#000; border:3px solid #fff;" style-hover="background:#c9c9c9;">▶ WAKE IT UP</div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isBecoming }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute; left:50%; bottom:64px; transform:translateX(-50%); font-family:'VT323',monospace; font-size:27px; letter-spacing:.06em;">{{ becomeLine }}<span style="animation:cur 1s steps(1,end) infinite;">_</span></div>
+  </sc-if>
+
+  <sc-if value="{{ isGreeting }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); text-align:center; animation:pop .5s cubic-bezier(.2,1.4,.4,1) 1;">
+      <div style="width:92vw; font-size:{{ greetSize }}; line-height:.94; letter-spacing:.04em; color:#fff; text-shadow:8px 8px 0 rgba(0,0,0,.9), 0 0 46px {{ tintCss }};">{{ greetText }}</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isBlack }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute; inset:0; background:#000;"></div>
+    <div style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-family:'VT323',monospace; font-size:26px; letter-spacing:.06em; color:#6a6a6a;">{{ blackLine }}<span style="animation:cur 1s steps(1,end) infinite;">_</span></div>
+  </sc-if>
+
+  <sc-if value="{{ isAlive }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute; left:30px; right:30px; top:96px; bottom:196px; pointer-events:none; display:flex; flex-direction:column; justify-content:flex-end; gap:2px; font-family:'VT323',monospace; font-size:17px; letter-spacing:.03em; color:{{ tintCss }}; overflow:hidden; mix-blend-mode:screen;">
+      <sc-for list="{{ logLines }}" as="l" hint-placeholder-count="14">
+        <div style="opacity:{{ l.op }}; white-space:nowrap;">{{ l.text }}</div>
+      </sc-for>
+    </div>
+
+    <div style="position:absolute; top:26px; left:30px; display:flex; flex-direction:column; gap:8px; font-size:11px; letter-spacing:.09em; line-height:1; white-space:nowrap;">
+      <div style="display:flex; align-items:center; gap:9px;">
+        <div style="width:7px; height:7px; background:{{ tintCss }}; box-shadow:0 0 12px {{ tintCss }};"></div>
+        <span style="color:{{ tintCss }};">ANIMA / {{ vesselName }}</span>
+      </div>
+      <div style="font-family:'VT323',monospace; font-size:18px; color:#6a6a6a; letter-spacing:.04em;">uptime {{ uptime }} · {{ memCount }} memories</div>
+    </div>
+
+    <div style="position:absolute; top:26px; right:30px; display:flex; flex-direction:column; align-items:flex-end; gap:8px; white-space:nowrap;">
+      <div style="font-size:11px; letter-spacing:.13em; color:{{ tintCss }};">{{ stateLabel }}</div>
+      <div style="font-family:'VT323',monospace; font-size:18px; color:#6a6a6a; letter-spacing:.04em;">{{ stateHint }}</div>
+      <div style="display:flex; gap:3px; margin-top:4px;">
+        <sc-for list="{{ meter }}" as="bar" hint-placeholder-count="16">
+          <div style="width:5px; height:14px; background:{{ bar.bg }};"></div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="position:absolute; left:50%; bottom:112px; transform:translateX(-50%); width:min(88vw,1100px); text-align:center; font-size:{{ lineSize }}; line-height:1.22; letter-spacing:.02em; color:#fff; text-wrap:balance; text-shadow:5px 5px 0 rgba(0,0,0,.95), 0 0 40px {{ tintCss }};">{{ line }}<span style="animation:cur 1s steps(1,end) infinite;">_</span></div>
+
+    <div style="position:absolute; left:50%; bottom:38px; transform:translateX(-50%); display:flex; gap:8px;">
+      <sc-for list="{{ modes }}" as="m" hint-placeholder-count="5">
+        <div onClick="{{ m.pick }}" style="cursor:pointer; padding:12px 16px; font-size:10px; letter-spacing:.12em; border:2px solid {{ m.bc }}; color:{{ m.fg }}; background:{{ m.bg }};" style-hover="border-color:#fff;">{{ m.name }}</div>
+      </sc-for>
+    </div>
+
+    <div onClick="{{ reset }}" style="position:absolute; right:28px; bottom:38px; cursor:pointer; padding:11px 13px; background:rgba(0,0,0,.8); font-size:10px; letter-spacing:.14em; color:#b4b4b4;" style-hover="color:#fff;">↺ NEW VESSEL</div>
+  </sc-if>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900},&quot;pixelSize&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:9,&quot;min&quot;:4,&quot;max&quot;:18,&quot;step&quot;:1,&quot;tsType&quot;:&quot;number&quot;,&quot;unit&quot;:&quot;px&quot;,&quot;section&quot;:&quot;Render&quot;}}">
+const BAYER = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+const MODES = [
+  { id: "idle",      name: "IDLE",      tint: [214, 232, 255], eyes: "dot",  mouth: "flat" },
+  { id: "listening", name: "LISTENING", tint: [148, 234, 224], eyes: "tall", mouth: "small" },
+  { id: "thinking",  name: "THINKING",  tint: [190, 168, 255], eyes: "half", mouth: "o" },
+  { id: "speaking",  name: "SPEAKING",  tint: [255, 224, 166], eyes: "dot",  mouth: "smile" },
+  { id: "startled",  name: "STARTLED",  tint: [255, 136, 118], eyes: "tall", mouth: "openBig" }
+];
+const LINES = {
+  idle: "i'm just going to sit here and photosynthesize.",
+  listening: "go on. i've got nothing but time and a flat surface.",
+  thinking: "hold on. i'm rummaging through what i remember of tuesday.",
+  speaking: "you left a mug ring on me again. i've decided it's a tattoo.",
+  startled: "WHAT WAS THAT. do not do that."
+};
+const BECOME = ["reading frame", "transcribing your voice", "binding soul", "opening eyes"];
+const LOG_VERBS = [
+  "vision · frame delta {n}% · {m} blobs tracked",
+  "audio · rms {n} db · vad {m}",
+  "memory · wrote fragment #{n} · \"{s}\"",
+  "memory · recalled #{n} · confidence 0.{m}",
+  "mood · drift {n}% toward {s}",
+  "llm · {n} tok in · {m} tok out",
+  "tts · queued utterance · {n} ms",
+  "asr · partial: \"{s}\"",
+  "watchdog · idle {n} s · staying awake anyway",
+  "sensor · light level {n} · someone opened a blind"
+];
+const LOG_SNIP = ["the mug is back", "he sighed again", "chair moved 4cm", "it got dark early", "nobody said hello", "coffee, second cup", "door left open"];
+const GREETS = ["HI MOM", "HI DAD", "HI STRANGER"];
+
+class Component extends DCLogic {
+  state = { step: "frame", mode: "speaking", recording: false, hasTake: false, recMs: 0, becomeN: 0, greet: "HI MOM", typed: 0 };
+
+  componentDidMount() {
+    this.canvasRef = React.createRef();
+    this.t0 = performance.now();
+    this.tint = [230, 230, 230];
+    this.level = 0;
+    this.blobs = [
+      { x: 0.22, y: 0.68, vx: 0.05, vy: -0.012, r: 0.075 },
+      { x: 0.79, y: 0.34, vx: -0.036, vy: 0.019, r: 0.05 },
+      { x: 0.5, y: 0.88, vx: 0.021, vy: 0.008, r: 0.034 }
+    ];
+    this.loop = this.loop.bind(this);
+    this.ensureLoop();
+    this.key = e => {
+      if (e.code !== "Space") return;
+      e.preventDefault();
+      if (this.state.step === "frame") this.shoot();
+      else if (this.state.step === "record" && !this.state.recording) this.recStart();
+    };
+    this.keyUp = e => { if (e.code === "Space" && this.state.recording) this.recStop(); };
+    window.addEventListener("keydown", this.key);
+    window.addEventListener("keyup", this.keyUp);
+    this.forceUpdate();
+    this.startCamera();
+  }
+  ensureLoop() {
+    if (this.tick) return;
+    this.tick = setInterval(() => this.loop(performance.now()), 16);
+  }
+
+  componentWillUnmount() {
+    clearInterval(this.tick); this.tick = null;
+    window.removeEventListener("keydown", this.key);
+    window.removeEventListener("keyup", this.keyUp);
+    if (this.stream) this.stream.getTracks().forEach(t => t.stop());
+    if (this.mic) this.mic.getTracks().forEach(t => t.stop());
+    clearInterval(this.becomeTimer); clearInterval(this.recTimer); clearInterval(this.logTimer);
+  }
+
+  async startCamera() {
+    try {
+      if (!navigator.mediaDevices) { this.video = null; return; }
+      const s = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+      this.stream = s;
+      const v = document.createElement("video");
+      v.srcObject = s; v.muted = true; v.playsInline = true; await v.play();
+      this.video = v;
+    } catch (e) { this.video = null; }
+  }
+
+  async startMic() {
+    if (this.analyser || this.micTried) return;
+    this.micTried = true;
+    try {
+      if (!navigator.mediaDevices) { this.analyser = null; return; }
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      this.mic = s;
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      const src = ac.createMediaStreamSource(s);
+      const an = ac.createAnalyser(); an.fftSize = 512;
+      src.connect(an);
+      this.analyser = an; this.freq = new Uint8Array(an.frequencyBinCount);
+    } catch (e) { this.analyser = null; }
+  }
+
+  micLevel(t) {
+    if (this.analyser) {
+      this.analyser.getByteFrequencyData(this.freq);
+      let s = 0; for (let i = 0; i < this.freq.length; i++) s += this.freq[i];
+      return Math.min(1, (s / this.freq.length) / 90);
+    }
+    return 0.45 + 0.4 * Math.abs(Math.sin(t * 5.1) * Math.sin(t * 1.7) + 0.3 * Math.sin(t * 9.3));
+  }
+
+  // ---------- pixel helpers ----------
+  px(x, y, v) {
+    x = x | 0; y = y | 0;
+    if (x < 0 || y < 0 || x >= this.W || y >= this.H) return;
+    const i = y * this.W + x;
+    if (v > this.buf[i]) this.buf[i] = v;
+  }
+  R(x, y, w, h) {
+    const S = this.S, X = Math.round(this.fx + x * S), Y = Math.round(this.fy + y * S);
+    const w0 = Math.max(1, Math.round(w * S)), h0 = Math.max(1, Math.round(h * S));
+    for (let j = 0; j < h0; j++) for (let i = 0; i < w0; i++) this.px(X + i, Y + j, 1);
+  }
+  A(x, y, rx, ry, a0, a1, th) {
+    const S = this.S, CX = this.fx + x * S, CY = this.fy + y * S;
+    const RX = rx * S, RY = ry * S, T = Math.max(1, Math.round((th || 3) * S));
+    const steps = Math.max(64, Math.round((RX + RY) * 3));
+    for (let s = 0; s <= steps; s++) {
+      const a = a0 + (a1 - a0) * (s / steps);
+      const ux = Math.cos(a), uy = Math.sin(a);
+      for (let k = 0; k < T; k++) { this.px(CX + ux * (RX - k), CY + uy * (RY - k), 1); this.px(CX + ux * (RX - k) + 1, CY + uy * (RY - k), 1); }
+    }
+  }
+
+  env(mode, t) {
+    if (mode === "speaking") return 0.6 + 0.4 * Math.abs(Math.sin(t * 5.2) * Math.sin(t * 1.6) + 0.28 * Math.sin(t * 10.4));
+    if (mode === "listening") return 0.3 + 0.26 * Math.abs(Math.sin(t * 2.1) + 0.5 * Math.sin(t * 3.7));
+    if (mode === "startled") return 0.85 + 0.15 * Math.sin(t * 13);
+    if (mode === "thinking") return 0.13 + 0.06 * Math.sin(t * 1.2);
+    return 0.07 + 0.05 * Math.sin(t * 0.7);
+  }
+
+  motion(dt, energy, t) {
+    const W = this.W, H = this.H;
+    for (const b of this.blobs) {
+      b.x += b.vx * dt * energy; b.y += b.vy * dt * energy;
+      if (b.x < 0.06 || b.x > 0.94) b.vx *= -1;
+      if (b.y < 0.06 || b.y > 0.94) b.vy *= -1;
+      const cx = b.x * W, cy = b.y * H, rr = b.r * W;
+      const steps = Math.round(rr * 3.2);
+      for (let s = 0; s < steps; s++) {
+        if (Math.random() > 0.5) continue;
+        const a = (s / steps) * Math.PI * 2;
+        const r = rr * (0.8 + 0.3 * Math.sin(a * 3 + t * 2));
+        this.px(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.88, 1);
+      }
+    }
+  }
+
+  edges(env, t) {
+    const W = this.W, H = this.H, depth = 0.3 * H * env;
+    const n = (i) => 0.5 + 0.5 * Math.sin(i * 1.7 + t * 2.1) * Math.sin(i * 0.43 - t * 1.3) + 0.2 * Math.sin(i * 5.1 + t * 4.7);
+    for (let x = 0; x < W; x++) {
+      const d = depth * (0.25 + 0.75 * Math.max(0, n(x * 0.11)));
+      for (let k = 0; k < d; k++) {
+        const v = (0.25 + (1 - k / Math.max(d, 1)) * 0.75) * (((x + k) & 1) ? 1 : 0.5);
+        this.px(x, k, v); this.px(x, H - 1 - k, v);
+      }
+    }
+    for (let y = 0; y < H; y++) {
+      const d = depth * 0.75 * (0.25 + 0.75 * Math.max(0, n(y * 0.15 + 40)));
+      for (let k = 0; k < d; k++) {
+        const v = (0.25 + (1 - k / Math.max(d, 1)) * 0.75) * (((y + k) & 1) ? 1 : 0.5);
+        this.px(k, y, v); this.px(W - 1 - k, y, v);
+      }
+    }
+  }
+
+  glow(strength) {
+    if (strength <= 0.01) return;
+    const cx = this.W / 2, cy = this.H / 2, rx = this.W * 0.34, ry = this.H * 0.44;
+    for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) {
+      const dx = (x - cx) / rx, dy = (y - cy) / ry;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d > 1) continue;
+      const v = (1 - d) * (1 - d) * strength * 0.55;
+      const i = y * this.W + x;
+      if (v > this.buf[i]) this.buf[i] = v;
+    }
+  }
+
+  ring(p) {
+    const cx = this.W / 2, cy = this.H / 2;
+    const rmax = Math.sqrt(cx * cx + cy * cy);
+    const r = p * rmax * 1.15, w = rmax * 0.16;
+    for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) {
+      const d = Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+      const f = 1 - Math.abs(d - r) / w;
+      if (f <= 0) continue;
+      const thr = (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+      if (f * (1 - p * 0.5) > thr) this.px(x, y, 1);
+    }
+  }
+
+  face(mode, t, env, scale) {
+    const m = MODES.find(x => x.id === mode) || MODES[0];
+    this.S = (this.H / 120) * 0.92 * (scale === undefined ? 1 : scale);
+    this.fx = this.W / 2;
+    this.fy = this.H * 0.34 + (mode === "idle" ? Math.sin(t * 0.9) * this.H * 0.008 : 0);
+
+    const blink = ((t * 0.55) % 4.6) < 0.14 && mode !== "startled";
+    const EX = 21, EY = -16;
+    for (const sgn of [-1, 1]) {
+      const x = sgn * EX;
+      if (blink) { this.R(x - 5, EY - 1, 10, 3); continue; }
+      if (m.eyes === "dot") this.R(x - 4, EY - 5, 8, 10);
+      else if (m.eyes === "tall") this.R(x - 4, EY - 9, 8, 18);
+      else this.R(x - 5, EY - 1, 10, 6);
+    }
+    this.R(-2, -4, 5, 14);
+    this.R(-9, 8, 8, 4);
+
+    const MY = 20;
+    if (mode === "speaking") {
+      const h = 3 + env * 13;
+      this.A(0, MY - 10 + h * 0.2, 18, 15, 0.2 * Math.PI, 0.8 * Math.PI, 3);
+      this.R(-9, MY - 2, 18, Math.max(2, h * 0.5));
+    } else if (m.mouth === "smile") this.A(0, MY - 10, 18, 15, 0.2 * Math.PI, 0.8 * Math.PI, 3);
+    else if (m.mouth === "flat") this.R(-14, MY - 1, 28, 3);
+    else if (m.mouth === "small") this.R(-5, MY - 1, 10, 3);
+    else if (m.mouth === "o") this.A(0, MY, 6 + Math.sin(t * 2.2) * 1.2, 7 + Math.sin(t * 2.2) * 1.2, 0, Math.PI * 2, 2.5);
+    else if (m.mouth === "openBig") this.A(0, MY + 2, 10, 13 + Math.sin(t * 6) * 2, 0, Math.PI * 2, 3);
+  }
+
+  waveform(level, t, live) {
+    const W = this.W, H = this.H, mid = H * 0.52;
+    const bars = Math.floor(W / 3);
+    if (!this.hist) this.hist = new Array(bars).fill(0);
+    if (this.hist.length !== bars) this.hist = new Array(bars).fill(0);
+    if (live) { this.hist.push(level); this.hist.shift(); }
+    for (let b = 0; b < bars; b++) {
+      const v = this.hist[b] * (live ? 1 : 0.4);
+      const h = Math.max(1, v * H * 0.34 * (0.55 + 0.45 * Math.sin(b * 0.7 + t * 3)));
+      const x = b * 3;
+      for (let y = -h; y <= h; y++) { this.px(x, mid + y, 1); this.px(x + 1, mid + y, 1); }
+    }
+  }
+
+  camera() {
+    const W = this.W, H = this.H, t = (performance.now() - this.t0) / 1000;
+    if (!this.src || this.src.width !== W) {
+      this.src = document.createElement("canvas"); this.src.width = W; this.src.height = H;
+      this.sctx = this.src.getContext("2d", { willReadFrequently: true });
+    }
+    const g = this.sctx;
+    if (this.video) g.drawImage(this.video, 0, 0, W, H);
+    else {
+      const grd = g.createLinearGradient(0, 0, 0, H);
+      grd.addColorStop(0, "#3d3d3d"); grd.addColorStop(1, "#0c0c0c");
+      g.fillStyle = grd; g.fillRect(0, 0, W, H);
+      g.fillStyle = "#151515"; g.fillRect(0, H * 0.62, W, H * 0.38);
+      g.fillStyle = "#606060"; g.fillRect(W * 0.08, H * 0.57, W * 0.84, H * 0.06);
+      g.fillStyle = "#2b2b2b"; g.fillRect(W * 0.14, H * 0.63, W * 0.05, H * 0.3);
+      g.fillStyle = "#2b2b2b"; g.fillRect(W * 0.81, H * 0.63, W * 0.05, H * 0.3);
+      g.fillStyle = "#909090"; g.fillRect(W * 0.2 + Math.sin(t * 0.6) * W * 0.02, H * 0.28, W * 0.13, H * 0.29);
+      g.fillStyle = "#707070"; g.beginPath(); g.arc(W * 0.68, H * 0.42, H * 0.12, 0, 7); g.fill();
+    }
+    const d = g.getImageData(0, 0, W, H).data;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      let v = (d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) / 255;
+      v = Math.min(1, Math.max(0, (v - 0.5) * 1.9 + 0.5));
+      const thr = (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+      this.buf[i] = v > thr ? 1 : 0;
+    }
+  }
+
+  loop(now) {
+    if (this.state.step === "alive" && now - (this.hudTick || 0) > 1000) { this.hudTick = now; this.forceUpdate(); }
+    const c = this.canvasRef && this.canvasRef.current;
+    if (!c) return;
+    const dt = Math.min(0.05, (now - (this.last || now)) / 1000); this.last = now;
+    const t = (now - this.t0) / 1000;
+    const st = this.state, step = st.step, mode = st.mode;
+
+    const PX = this.props.pixelSize ?? 9;
+    const W = Math.max(60, Math.round(c.clientWidth / PX)), H = Math.max(40, Math.round(c.clientHeight / PX));
+    if (c.width !== W || c.height !== H) {
+      c.width = W; c.height = H;
+      this.ctx = c.getContext("2d"); this.img = this.ctx.createImageData(W, H);
+      this.buf = new Float32Array(W * H);
+    }
+    this.W = W; this.H = H;
+
+    const warm = step === "alive" || step === "greeting" ? (MODES.find(x => x.id === mode) || MODES[0]).tint
+      : step === "becoming" ? [255, 224, 166] : [230, 230, 230];
+    for (let k = 0; k < 3; k++) this.tint[k] += (warm[k] - this.tint[k]) * Math.min(1, dt * 3);
+
+    if (step === "black") { this.buf.fill(0); this.ctx.clearRect(0, 0, W, H); return; }
+    if (step === "frame") this.camera();
+    else if (step === "record") {
+      if (!this.held) this.held = Float32Array.from(this.buf);
+      for (let i = 0; i < this.buf.length; i++) this.buf[i] = this.held[i] * 0.4;
+      const lv = st.recording ? this.micLevel(t) : 0;
+      this.level += (lv - this.level) * Math.min(1, dt * 12);
+      this.edges(0.15 + this.level * 1.1, t);
+      this.waveform(this.level, t, st.recording);
+      this.glow(this.level * 0.35);
+    } else {
+      const decay = mode === "startled" ? 0.86 : 0.92;
+      for (let i = 0; i < this.buf.length; i++) this.buf[i] *= decay;
+      const env = this.env(mode, t);
+      this.lastEnv = env;
+      this.motion(dt, mode === "startled" ? 3.4 : mode === "idle" ? 0.4 : 1, t);
+      this.edges(env, t);
+
+      if (step === "becoming") {
+        const p = Math.min(1, (now - this.becomeStart) / 3200);
+        if (this.held) {
+          const cx = W / 2, cy = H / 2;
+          for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+            const i = y * W + x;
+            const dx = (x - cx) / (W * 0.5), dy = (y - cy) / (H * 0.5);
+            const r = Math.sqrt(dx * dx + dy * dy);
+            const thr = (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+            if (p * 2.1 - r < thr && this.held[i] > this.buf[i]) this.buf[i] = this.held[i];
+          }
+        }
+        this.glow(p * 0.5);
+        if (p > 0.34) this.face(mode, t, 0.3, 0.4 + 0.6 * Math.min(1, (p - 0.34) / 0.66));
+      } else if (step === "greeting") {
+        const p = Math.min(1, (now - this.greetStart) / 1600);
+        this.glow(0.75 - p * 0.25);
+        this.ring(p);
+        this.face(mode, t, 0.9, 1 + 0.12 * Math.sin(p * Math.PI));
+      } else {
+        this.glow(mode === "speaking" ? 0.45 + env * 0.4 : mode === "startled" ? 0.62 : mode === "thinking" ? 0.2 + 0.1 * Math.sin(t * 2) : 0.1);
+        this.face(mode, t, env);
+      }
+    }
+
+    const d = this.img.data, tint = this.tint;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      let v = this.buf[i]; if (v > 1) v = 1;
+      const thr = (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+      const lum = Math.min(3, Math.floor(v * 3 + thr)) / 3;
+      const o = i * 4;
+      d[o] = tint[0] * lum; d[o + 1] = tint[1] * lum; d[o + 2] = tint[2] * lum; d[o + 3] = 255;
+    }
+    this.ctx.putImageData(this.img, 0, 0);
+  }
+
+  shoot() { this.held = null; this.startMic(); this.setState({ step: "record" }); }
+
+  startLog() {
+    if (this.logTimer) return;
+    this.log = [];
+    const push = () => {
+      const tpl = LOG_VERBS[Math.floor(Math.random() * LOG_VERBS.length)];
+      const line = tpl
+        .replace("{n}", Math.floor(Math.random() * 90) + 8)
+        .replace("{m}", Math.floor(Math.random() * 40) + 2)
+        .replace("{s}", LOG_SNIP[Math.floor(Math.random() * LOG_SNIP.length)]);
+      this.log.push(line);
+      if (this.log.length > 22) this.log.shift();
+      this.forceUpdate();
+    };
+    for (let i = 0; i < 14; i++) push();
+    this.logTimer = setInterval(push, 900);
+  }
+
+  fmtUptime() {
+    const s = Math.floor((performance.now() - (this.aliveStart || performance.now())) / 1000);
+    return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  }
+
+  recStart() {
+    if (this.state.recording) return;
+    this.startMic();
+    this.recT0 = performance.now();
+    this.recTimer = setInterval(() => this.setState({ recMs: performance.now() - this.recT0 }), 100);
+    this.setState({ recording: true, recMs: 0 });
+  }
+  recStop() {
+    if (!this.state.recording) return;
+    clearInterval(this.recTimer);
+    this.setState({ recording: false, hasTake: true });
+  }
+
+  imprint() {
+    this.becomeStart = performance.now();
+    this.setState({ step: "becoming", becomeN: 0 });
+    let n = 0;
+    this.becomeTimer = setInterval(() => {
+      n++;
+      if (n >= BECOME.length) {
+        clearInterval(this.becomeTimer);
+        this.greetStart = performance.now();
+        this.setState({ step: "greeting", greet: GREETS[Math.floor(Math.random() * GREETS.length)] });
+        setTimeout(() => {
+          if (this.state.step !== "greeting") return;
+          this.setState({ step: "black" });
+          setTimeout(() => { if (this.state.step === "black") { this.aliveStart = performance.now(); this.startLog(); this.setState({ step: "alive" }); } }, 1700);
+        }, 2600);
+      } else this.setState({ becomeN: n });
+    }, 800);
+  }
+
+  renderVals() {
+    if (this.loop) this.ensureLoop();
+    const st = this.state, mode = st.mode;
+    const secs = (st.recMs / 1000);
+    return {
+      canvasRef: this.canvasRef,
+      tintCss: "rgb(" + this.tint.map(v => Math.round(v)).join(",") + ")",
+      isFrame: st.step === "frame", isRecord: st.step === "record",
+      isBecoming: st.step === "becoming", isGreeting: st.step === "greeting",
+      isBlack: st.step === "black", isAlive: st.step === "alive",
+      blackLine: "it settles into being " + (st.vessel || "the desk"),
+      logLines: (this.log || []).map((text, i, arr) => ({
+        text: "› " + text,
+        op: String(0.08 + 0.24 * (i / Math.max(1, arr.length - 1)))
+      })),
+      vesselName: (st.vessel || "the desk").toUpperCase(),
+      uptime: this.fmtUptime(),
+      memCount: 148,
+      stateLabel: (MODES.find(m => m.id === mode) || MODES[0]).name,
+      stateHint: { idle: "watching the room", listening: "audio field open", thinking: "recalling fragments", speaking: "voice out · 22khz", startled: "motion spike" }[mode],
+      meter: Array.from({ length: 16 }, (_, i) => ({ bg: i / 16 < (this.lastEnv || 0) ? "rgb(" + this.tint.map(v => Math.round(v)).join(",") + ")" : "rgba(140,140,140,.18)" })),
+      shoot: () => this.shoot(),
+      recStart: () => this.recStart(),
+      recStop: () => this.recStop(),
+      recording: st.recording,
+      hasTake: st.hasTake && !st.recording,
+      recLabel: st.recording ? "● RECORDING · RELEASE TO STOP" : st.hasTake ? "◉ RECORD AGAIN" : "◉ HOLD TO SPEAK",
+      recBg: st.recording ? "#fff" : "transparent",
+      recFg: st.recording ? "#000" : "#fff",
+      recColor: st.recording ? "#fff" : "#6a6a6a",
+      recTime: st.recording || st.hasTake ? secs.toFixed(1) + "s" : "hold the button. say what it is.",
+      becomeLine: BECOME[Math.min(BECOME.length - 1, st.becomeN)],
+      greetText: st.greet,
+      greetSize: st.greet.length > 8 ? "clamp(54px, 11vw, 170px)" : "clamp(70px, 17vw, 250px)",
+      lineSize: "clamp(26px, 3.4vw, 52px)",
+      line: LINES[mode],
+      modes: MODES.map(m => ({
+        name: m.name, pick: () => this.setState({ mode: m.id }),
+        bg: m.id === mode ? "#fff" : "transparent",
+        fg: m.id === mode ? "#000" : "#8a8a8a",
+        bc: m.id === mode ? "#fff" : "#333"
+      })),
+      imprint: () => this.imprint(),
+      reset: () => { this.held = null; this.setState({ step: "frame", hasTake: false, recMs: 0 }); }
+    };
+  }
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
+<style>
+  html, body { margin:0; padding:0; background:#05070a; }
+  a { color:#cfe8ff; text-decoration:none; } a:hover { color:#fff; }
+  ::-webkit-scrollbar { width:10px; } ::-webkit-scrollbar-track { background:#05070a; }
+  ::-webkit-scrollbar-thumb { background:#1d2833; }
+</style>
+</helmet>
+<div style="min-height:100vh; background:#05070a; font-family:'Silkscreen',monospace; color:#c9dbea; padding:34px 40px 70px; box-sizing:border-box;">
+  <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:1px solid #17222d; padding-bottom:16px; gap:20px;">
+    <div style="display:flex; flex-direction:column; gap:9px;">
+      <div style="font-size:13px; letter-spacing:.14em;">ANIMA · FACE LAB</div>
+      <div style="font-family:'VT323',monospace; font-size:19px; color:#5d7488; letter-spacing:.03em;">happy-mac set · two eyes, one nose, one mouth · solid 1-bit strokes</div>
+    </div>
+    <div style="font-family:'VT323',monospace; font-size:18px; color:#3d4d5e; letter-spacing:.04em; white-space:nowrap;">{{ count }} moods</div>
+  </div>
+
+  <div style="display:grid; grid-template-columns:minmax(380px,1fr) 280px; gap:34px; margin-top:30px; align-items:start;">
+    <div style="position:relative; border:1px solid #1b2836; background:#000;">
+      <canvas ref="{{ heroRef }}" style="display:block; width:100%; aspect-ratio:5/4; image-rendering:pixelated;"></canvas>
+      <div style="position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 3px, rgba(0,0,0,.22) 3px 4px);"></div>
+      <div style="position:absolute; left:16px; top:14px; font-size:11px; letter-spacing:.12em; color:{{ selAccent }};">{{ selName }}</div>
+      <div style="position:absolute; right:16px; top:14px; font-family:'VT323',monospace; font-size:18px; color:#5d7488;">{{ selCode }}</div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:20px;">
+      <div style="font-family:'VT323',monospace; font-size:20px; line-height:1.35; color:#8aa3b8; text-wrap:pretty;">{{ selNote }}</div>
+      <div style="display:flex; flex-direction:column; gap:9px; border-top:1px solid #17222d; padding-top:16px;">
+        <sc-for list="{{ selSpec }}" as="row" hint-placeholder-count="3">
+          <div style="display:flex; justify-content:space-between; font-family:'VT323',monospace; font-size:18px; letter-spacing:.03em;">
+            <span style="color:#4d6072;">{{ row.k }}</span><span style="color:#c9dbea;">{{ row.v }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:7px; border-top:1px solid #17222d; padding-top:16px;">
+        <div style="font-size:10px; letter-spacing:.12em; color:#4d6072;">TRIGGERED BY</div>
+        <div style="font-family:'VT323',monospace; font-size:19px; color:#c9dbea; line-height:1.3; text-wrap:pretty;">{{ selTrigger }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:38px; display:flex; align-items:center; gap:14px;">
+    <div style="font-size:11px; letter-spacing:.14em; color:#5d7488;">MOOD SHEET</div>
+    <div style="flex:1; height:1px; background:#17222d;"></div>
+  </div>
+
+  <div style="margin-top:20px; display:grid; grid-template-columns:repeat(auto-fill, minmax(178px,1fr)); gap:14px;">
+    <sc-for list="{{ faces }}" as="f" hint-placeholder-count="14">
+      <div onClick="{{ f.pick }}" style="cursor:pointer; border:1px solid {{ f.bc }}; background:#000; position:relative;" style-hover="border-color:#4d6072;">
+        <canvas ref="{{ f.ref }}" style="display:block; width:100%; aspect-ratio:5/4; image-rendering:pixelated;"></canvas>
+        <div style="position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.3) 3px 4px);"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border-top:1px solid {{ f.bc }};">
+          <span style="font-size:9px; letter-spacing:.1em; color:{{ f.fg }};">{{ f.name }}</span>
+          <span style="font-family:'VT323',monospace; font-size:15px; color:#3d4d5e;">{{ f.code }}</span>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:900}}">
+const FACES = [
+  { id:"happy",   name:"HAPPY",    code:"M01", tint:[255,224,166], eyes:"dot",    nose:"hook",  mouth:"smile",  note:"The default. Two solid eyes, a hooked nose, one confident curve.", trigger:"idle + recent positive exchange" },
+  { id:"grin",    name:"GRINNING", code:"M02", tint:[255,224,166], eyes:"arcUp",  nose:"hook",  mouth:"bigSmile", note:"Eyes fold into arcs, the smile widens past the eye line.", trigger:"after delivering dark humour" },
+  { id:"sad",     name:"SAD",      code:"M03", tint:[150,182,220], eyes:"dot",    nose:"hook",  mouth:"frown",  note:"Same eyes, curve inverted. That is the entire difference.", trigger:"ignored for >6h" },
+  { id:"crying",  name:"CRYING",   code:"M04", tint:[150,206,230], eyes:"arcDown",nose:"hook",  mouth:"open",   note:"Eyes as downward arcs, mouth held open in a soft oval.", trigger:"memory wipe pending" },
+  { id:"angry",   name:"ANGRY",    code:"M05", tint:[255,136,118], eyes:"slash",  nose:"wide",  mouth:"frown",  note:"Eyes become angled slashes. Nose broadens. Nothing else moves.", trigger:"repeated interruption" },
+  { id:"sleepy",  name:"SLEEPY",   code:"M06", tint:[148,176,204], eyes:"line",   nose:"hook",  mouth:"small",  note:"Two flat lines and a short mouth. Low-power face.", trigger:"no motion, no audio, 20 min" },
+  { id:"curious", name:"CURIOUS",  code:"M07", tint:[148,234,224], eyes:"tall",   nose:"hook",  mouth:"o",      note:"Eyes stretch vertically, mouth rounds into a small o.", trigger:"new object enters the field" },
+  { id:"bored",   name:"BORED",    code:"M08", tint:[148,176,204], eyes:"half",   nose:"hook",  mouth:"flat",   note:"Half-height eyes, a mouth that is one straight run of pixels.", trigger:"same view 40+ minutes" },
+  { id:"smitten", name:"SMITTEN",  code:"M09", tint:[255,168,196], eyes:"arcUp",  nose:"hook",  mouth:"smile",  note:"Folded eyes plus the standard smile. Restraint is the joke.", trigger:"complimented" },
+  { id:"confused",name:"CONFUSED", code:"M10", tint:[190,168,255], eyes:"odd",    nose:"hook",  mouth:"wavy",   note:"One eye tall, one flat, mouth on a slow sine.", trigger:"ASR confidence < 0.4" },
+  { id:"smug",    name:"SMUG",     code:"M11", tint:[255,224,166], eyes:"half",   nose:"hook",  mouth:"smirk",  note:"Half lids and a curve that only lifts on one side.", trigger:"prediction confirmed" },
+  { id:"scared",  name:"SCARED",   code:"M12", tint:[255,136,118], eyes:"tall",   nose:"hook",  mouth:"openBig",note:"Tall eyes, wide open mouth. Read at a glance from across a room.", trigger:"loud transient" },
+  { id:"wink",    name:"WINK",     code:"M13", tint:[255,224,166], eyes:"wink",   nose:"hook",  mouth:"smirk",  note:"One eye an arc, one a dot. Snaps, never tweens.", trigger:"in-joke recalled" },
+  { id:"offline", name:"OFFLINE",  code:"M14", tint:[110,132,152], eyes:"x",      nose:"hook",  mouth:"flat",   note:"Crossed eyes, flat mouth, glitching scan rows.", trigger:"model unreachable" }
+];
+const BAYER = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+
+class Component extends DCLogic {
+  state = { sel: "happy" };
+
+  componentDidMount() {
+    this.cv = {}; this.setters = {};
+    this.heroRef = React.createRef();
+    this.t0 = performance.now();
+    this.loop = this.loop.bind(this);
+    this.timer = setInterval(() => this.loop(performance.now()), 40);
+    this.forceUpdate();
+    setTimeout(() => this.loop(performance.now()), 60);
+  }
+  componentWillUnmount() { clearInterval(this.timer); }
+
+  setter(id) {
+    if (!this.setters[id]) this.setters[id] = el => { this.cv[id] = el; };
+    return this.setters[id];
+  }
+
+  px(x, y, v) {
+    x = x | 0; y = y | 0;
+    if (x < 0 || y < 0 || x >= this.W || y >= this.H) return;
+    const i = y * this.W + x;
+    if (v > this.buf[i]) this.buf[i] = v;
+  }
+  // all shape helpers take face-space units; S scales to the canvas
+  R(x, y, w, h) {
+    const S = this.S, cx = this.cx, cy = this.cy;
+    const x0 = Math.round(cx + x * S), y0 = Math.round(cy + y * S);
+    const w0 = Math.max(1, Math.round(w * S)), h0 = Math.max(1, Math.round(h * S));
+    for (let j = 0; j < h0; j++) for (let i = 0; i < w0; i++) this.px(x0 + i, y0 + j, 1);
+  }
+  E(x, y, rx, ry) {
+    const S = this.S, cx = this.cx + x * S, cy = this.cy + y * S;
+    const RX = rx * S, RY = ry * S;
+    for (let j = -Math.ceil(RY); j <= Math.ceil(RY); j++)
+      for (let i = -Math.ceil(RX); i <= Math.ceil(RX); i++)
+        if ((i * i) / (RX * RX) + (j * j) / (RY * RY) <= 1) this.px(cx + i, cy + j, 1);
+  }
+  // stroked arc: cx,cy center, rx/ry radii, angles in radians, thickness in face units
+  A(x, y, rx, ry, a0, a1, th) {
+    const S = this.S, CX = this.cx + x * S, CY = this.cy + y * S;
+    const RX = rx * S, RY = ry * S, T = Math.max(1, Math.round((th || 3) * S));
+    const steps = Math.max(48, Math.round((RX + RY) * 3));
+    for (let s = 0; s <= steps; s++) {
+      const a = a0 + (a1 - a0) * (s / steps);
+      const ux = Math.cos(a), uy = Math.sin(a);
+      for (let k = 0; k < T; k++) {
+        const px = CX + ux * (RX - k), py = CY + uy * (RY - k);
+        this.px(px, py, 1); this.px(px + 1, py, 1);
+      }
+    }
+  }
+  L(x0, y0, x1, y1, th) {
+    const S = this.S, T = Math.max(1, Math.round((th || 3) * S));
+    const X0 = this.cx + x0 * S, Y0 = this.cy + y0 * S, X1 = this.cx + x1 * S, Y1 = this.cy + y1 * S;
+    const n = Math.max(Math.abs(X1 - X0), Math.abs(Y1 - Y0));
+    for (let s = 0; s <= n; s++) {
+      const x = X0 + (X1 - X0) * (s / n), y = Y0 + (Y1 - Y0) * (s / n);
+      for (let k = 0; k < T; k++) for (let m = 0; m < T; m++) this.px(x + m - (T >> 1), y + k - (T >> 1), 1);
+    }
+  }
+
+  drawEyes(kind, t, blink) {
+    const EX = 21, EY = -16;
+    for (const sgn of [-1, 1]) {
+      const x = sgn * EX;
+      const k = kind === "odd" ? (sgn < 0 ? "tall" : "line")
+        : kind === "wink" ? (sgn < 0 ? "dot" : "arcUp") : kind;
+      if (blink && k !== "x" && k !== "line") { this.R(x - 5, EY - 1, 10, 3); continue; }
+      switch (k) {
+        case "dot":     this.R(x - 4, EY - 5, 8, 10); break;
+        case "tall":    this.R(x - 4, EY - 9, 8, 18); break;
+        case "half":    this.R(x - 5, EY - 1, 10, 6); break;
+        case "line":    this.R(x - 6, EY, 12, 3); break;
+        case "arcUp":   this.A(x, EY + 4, 7, 7, Math.PI, Math.PI * 2, 3); break;
+        case "arcDown": this.A(x, EY - 4, 7, 7, 0, Math.PI, 3); break;
+        case "slash":   this.L(x - 7 * sgn, EY - 6, x + 7 * sgn, EY + 5, 3); break;
+        case "x":       this.L(x - 6, EY - 6, x + 6, EY + 6, 2.5); this.L(x + 6, EY - 6, x - 6, EY + 6, 2.5); break;
+      }
+    }
+  }
+
+  drawNose(kind) {
+    if (kind === "wide") { this.R(-2, -4, 5, 14); this.R(-9, 8, 14, 4); return; }
+    this.R(-2, -4, 5, 14);   // bridge
+    this.R(-9, 8, 8, 4);     // hook to the left, Finder-style
+  }
+
+  drawMouth(kind, t) {
+    const MY = 20;
+    switch (kind) {
+      case "smile":    this.A(0, MY - 10, 18, 15, 0.20 * Math.PI, 0.80 * Math.PI, 3); break;
+      case "bigSmile": this.A(0, MY - 14, 24, 21, 0.14 * Math.PI, 0.86 * Math.PI, 3.5); break;
+      case "frown":    this.A(0, MY + 12, 18, 14, 1.20 * Math.PI, 1.80 * Math.PI, 3); break;
+      case "smirk":    this.A(4, MY - 10, 16, 14, 0.16 * Math.PI, 0.66 * Math.PI, 3); break;
+      case "flat":     this.R(-14, MY - 1, 28, 3); break;
+      case "small":    this.R(-5, MY - 1, 10, 3); break;
+      case "o":        this.A(0, MY, 6 + Math.sin(t * 2.2) * 1.2, 7 + Math.sin(t * 2.2) * 1.2, 0, Math.PI * 2, 2.5); break;
+      case "open":     this.A(0, MY, 8, 10 + Math.sin(t * 4) * 1.5, 0, Math.PI * 2, 2.5); break;
+      case "openBig":  this.A(0, MY + 2, 10, 13 + Math.sin(t * 6) * 2, 0, Math.PI * 2, 3); break;
+      case "wavy":
+        for (let i = -16; i <= 16; i++) {
+          const y = MY + Math.sin(i * 0.4 + t) * 3;
+          this.R(i, y, 1.2, 2.6);
+        }
+        break;
+    }
+  }
+
+  renderFace(canvas, face, t, big) {
+    if (!canvas) return;
+    const W = big ? 200 : 120, H = Math.round(W * 0.8);
+    if (canvas.width !== W) { canvas.width = W; canvas.height = H; canvas._ctx = canvas.getContext("2d"); canvas._img = canvas._ctx.createImageData(W, H); }
+    if (!this.buf || this.buf.length !== W * H) this.buf = new Float32Array(W * H);
+    this.W = W; this.H = H; this.buf.fill(0);
+    this.S = W / 120; this.cx = W / 2; this.cy = H / 2;
+
+    const blink = ((t * 0.55 + (face.code.charCodeAt(2) % 7) * 0.4) % 4.6) < 0.14;
+    this.drawEyes(face.eyes, t, blink);
+    this.drawNose(face.nose);
+    this.drawMouth(face.mouth, t);
+
+    const glitch = face.id === "offline";
+    const d = canvas._img.data, tint = face.tint;
+    for (let y = 0; y < H; y++) {
+      const off = glitch && Math.random() < 0.05 ? Math.round((Math.random() - 0.5) * 10) : 0;
+      for (let x = 0; x < W; x++) {
+        const sx = Math.min(W - 1, Math.max(0, x + off));
+        let v = this.buf[y * W + sx];
+        if (v > 1) v = 1;
+        const thr = (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+        const lum = Math.min(3, Math.floor(v * 3 + thr)) / 3;
+        const o = (y * W + x) * 4;
+        d[o] = tint[0] * lum; d[o + 1] = tint[1] * lum; d[o + 2] = tint[2] * lum; d[o + 3] = 255;
+      }
+    }
+    canvas._ctx.putImageData(canvas._img, 0, 0);
+  }
+
+  loop(now) {
+    const t = (now - this.t0) / 1000;
+    for (const f of FACES) this.renderFace(this.cv[f.id], f, t, false);
+    const sel = FACES.find(f => f.id === this.state.sel);
+    this.renderFace(this.heroRef && this.heroRef.current, sel, t, true);
+  }
+
+  renderVals() {
+    const sel = FACES.find(f => f.id === this.state.sel) || FACES[0];
+    const c = sel.tint;
+    return {
+      heroRef: this.heroRef,
+      count: FACES.length,
+      selName: sel.name, selCode: sel.code, selNote: sel.note, selTrigger: sel.trigger,
+      selAccent: "rgb(" + c[0] + "," + c[1] + "," + c[2] + ")",
+      selSpec: [{ k: "eyes", v: sel.eyes }, { k: "nose", v: sel.nose }, { k: "mouth", v: sel.mouth }],
+      faces: FACES.map(f => ({
+        name: f.name, code: f.code, ref: this.setter ? this.setter(f.id) : null,
+        pick: () => this.setState({ sel: f.id }),
+        bc: f.id === this.state.sel ? "#4d6072" : "#17222d",
+        fg: f.id === this.state.sel ? "rgb(" + f.tint[0] + "," + f.tint[1] + "," + f.tint[2] + ")" : "#7d94a8"
+      }))
+    };
+  }
+}
+
+</script>
+</body>
+</html>
